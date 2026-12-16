@@ -2077,23 +2077,14 @@ class C_PiperInterface():
         '''
         with self.__arm_all_motor_angle_limit_max_spd_mtx:
             if(msg.type_ == ArmMsgType.PiperMsgFeedbackCurrentMotorAngleLimitMaxSpd):
-                if(msg.arm_feedback_current_motor_angle_limit_max_spd.motor_num == 1):
+                src = msg.arm_feedback_current_motor_angle_limit_max_spd
+                if 1 <= src.motor_num <= 6:
                     self.__arm_all_motor_angle_limit_max_spd.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_angle_limit_max_spd.all_motor_angle_limit_max_spd.motor[1]=msg.arm_feedback_current_motor_angle_limit_max_spd
-                elif(msg.arm_feedback_current_motor_angle_limit_max_spd.motor_num == 2):
-                    self.__arm_all_motor_angle_limit_max_spd.all_motor_angle_limit_max_spd.motor[2]=msg.arm_feedback_current_motor_angle_limit_max_spd
-                elif(msg.arm_feedback_current_motor_angle_limit_max_spd.motor_num == 3):
-                    self.__arm_all_motor_angle_limit_max_spd.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_angle_limit_max_spd.all_motor_angle_limit_max_spd.motor[3]=msg.arm_feedback_current_motor_angle_limit_max_spd
-                elif(msg.arm_feedback_current_motor_angle_limit_max_spd.motor_num == 4):
-                    self.__arm_all_motor_angle_limit_max_spd.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_angle_limit_max_spd.all_motor_angle_limit_max_spd.motor[4]=msg.arm_feedback_current_motor_angle_limit_max_spd
-                elif(msg.arm_feedback_current_motor_angle_limit_max_spd.motor_num == 5):
-                    self.__arm_all_motor_angle_limit_max_spd.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_angle_limit_max_spd.all_motor_angle_limit_max_spd.motor[5]=msg.arm_feedback_current_motor_angle_limit_max_spd
-                elif(msg.arm_feedback_current_motor_angle_limit_max_spd.motor_num == 6):
-                    self.__arm_all_motor_angle_limit_max_spd.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_angle_limit_max_spd.all_motor_angle_limit_max_spd.motor[6]=msg.arm_feedback_current_motor_angle_limit_max_spd
+                    dst = self.__arm_all_motor_angle_limit_max_spd.all_motor_angle_limit_max_spd.motor[src.motor_num]
+                    dst.motor_num = src.motor_num
+                    dst.max_angle_limit = src.max_angle_limit
+                    dst.min_angle_limit = src.min_angle_limit
+                    dst.max_joint_spd = src.max_joint_spd
             return self.__arm_all_motor_angle_limit_max_spd
 
     def __UpdateAllCurrentMotorMaxAccLimit(self, msg:PiperMessage):
@@ -2123,24 +2114,12 @@ class C_PiperInterface():
         '''
         with self.__arm_all_motor_max_acc_limit_mtx:
             if(msg.type_ == ArmMsgType.PiperMsgFeedbackCurrentMotorMaxAccLimit):
-                if(msg.arm_feedback_current_motor_max_acc_limit.joint_motor_num == 1):
+                src = msg.arm_feedback_current_motor_max_acc_limit
+                if 1 <= src.joint_motor_num <= 6:
                     self.__arm_all_motor_max_acc_limit.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_max_acc_limit.all_motor_max_acc_limit.motor[1]=msg.arm_feedback_current_motor_max_acc_limit
-                elif(msg.arm_feedback_current_motor_max_acc_limit.joint_motor_num == 2):
-                    self.__arm_all_motor_max_acc_limit.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_max_acc_limit.all_motor_max_acc_limit.motor[2]=msg.arm_feedback_current_motor_max_acc_limit
-                elif(msg.arm_feedback_current_motor_max_acc_limit.joint_motor_num == 3):
-                    self.__arm_all_motor_max_acc_limit.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_max_acc_limit.all_motor_max_acc_limit.motor[3]=msg.arm_feedback_current_motor_max_acc_limit
-                elif(msg.arm_feedback_current_motor_max_acc_limit.joint_motor_num == 4):
-                    self.__arm_all_motor_max_acc_limit.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_max_acc_limit.all_motor_max_acc_limit.motor[4]=msg.arm_feedback_current_motor_max_acc_limit
-                elif(msg.arm_feedback_current_motor_max_acc_limit.joint_motor_num == 5):
-                    self.__arm_all_motor_max_acc_limit.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_max_acc_limit.all_motor_max_acc_limit.motor[5]=msg.arm_feedback_current_motor_max_acc_limit
-                elif(msg.arm_feedback_current_motor_max_acc_limit.joint_motor_num == 6):
-                    self.__arm_all_motor_max_acc_limit.time_stamp = msg.time_stamp
-                    self.__arm_all_motor_max_acc_limit.all_motor_max_acc_limit.motor[6]=msg.arm_feedback_current_motor_max_acc_limit
+                    dst = self.__arm_all_motor_max_acc_limit.all_motor_max_acc_limit.motor[src.joint_motor_num]
+                    dst.joint_motor_num = src.joint_motor_num
+                    dst.max_joint_acc = src.max_joint_acc
             return self.__arm_all_motor_max_acc_limit
 
     def __UpdateCurrentEndVelAndAccParam(self, msg:PiperMessage):
@@ -3748,9 +3727,10 @@ class C_PiperInterface():
 
         Set the command response related parameters to -1.
         '''
-        self.__feedback_instruction_response.time_stamp = 0
-        self.__feedback_instruction_response.instruction_response.instruction_index = -1
-        self.__feedback_instruction_response.instruction_response.is_set_zero_successfully = -1
+        with self.__feedback_instruction_response_mtx:
+            self.__feedback_instruction_response.time_stamp = 0
+            self.__feedback_instruction_response.instruction_response.instruction_index = -1
+            self.__feedback_instruction_response.instruction_response.is_set_zero_successfully = -1
 #----------------------------------------------------------------------------------
     def GetSDKJointLimitParam(self,
                            joint_name: Literal["j1", "j2", "j3", "j4", "j5", "j6"]):
