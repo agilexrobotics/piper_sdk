@@ -678,7 +678,7 @@ Additional invalid value command
 |       Byte 0          |  Joint Motor Serial Number             |       uint8      | Range 1-7: 1-6 represents joint actuator serial number; 7 represents all joint motors |
 |       Byte 1          |  Set the current position of motor N as zero point |       uint8      | Valid value: 0xAE                       |
 |       Byte 2          |  Acceleration parameter setting effectiveness |       uint8      | Valid value: 0xAE                       |
-|       Byte 3          |  Maximum Joint Acceleration High       |       uint16     | Unit: 0.001 rad/s² **Invalid value: 0x7FFF** |
+|       Byte 3          |  Maximum Joint Acceleration High       |       uint16     | Unit: 0.01 rad/s² **Invalid value: 0x7FFF** |
 |       Byte 4          |  Maximum Joint Acceleration Low        |                  | Valid value: 0xAE                       |
 |       Byte 5          |  Clear Joint Error Code                |       uint8      |                                         |
 |       Byte 6          |  Reserved                              |                  |                                         |

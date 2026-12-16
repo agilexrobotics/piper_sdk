@@ -512,11 +512,11 @@ Returns:
 - A 6x6 list containing the poses of joints 1-6 relative to the base_link
   - Each row represents a joint's pose (j1 to j6)
   - Each pose contains [X, Y, Z, RX, RY, RZ]
-  - XYZ units are in 0.001mm
-  - RX, RY, RZ units are in 0.001degrees
+  - XYZ units are in mm
+  - RX, RY, RZ units are in degrees
   - Index [-1] represents the pose of joint 6 relative to base_link
 
-Manual unit conversion of data is required.
+Manual unit conversion is required if converting to meters or radians.
 
 #### GetArmGripperMsgs
 
@@ -902,7 +902,7 @@ time_stamp : float
 current_motor_max_acc_limit : ArmMsgFeedbackCurrentMotorMaxAccLimit
 
   - joint_motor_num (int): Joint motor serial number
-  - max_joint_acc (int): Maximum joint acceleration, unit 0.001rad/^2
+  - max_joint_acc (int): Maximum joint acceleration, unit 0.01rad/s^2
 '''
 ```
 
@@ -1034,7 +1034,7 @@ all_motor_max_acc_limit : ArmMsgFeedbackAllCurrentMotorMaxAccLimit
   - motor (ArmMsgFeedbackCurrentMotorMaxAccLimit): Current motor maximum acceleration limit
   {
       * joint_motor_num (int): Joint motor serial number
-      * max_joint_acc (int): Maximum joint acceleration, unit 0.001rad/^2
+      * max_joint_acc (int): Maximum joint acceleration, unit 0.01rad/s^2
   }
 '''
 ```
@@ -1083,25 +1083,29 @@ Failure: Returns -0x4AF
 #### GetRespInstruction
 
 ```python
-def GetPiperFirmwareVersion()
+def GetRespInstruction()
 '''
-Sets the response for the instruction.
+Retrieves the feedback response for a set instruction.
+
+Call `ClearRespSetInstruction()` before sending a zero-point command and check
+`instruction_response.instruction_index` (e.g. `0x75` for `JointConfig`) so a
+cached response from an earlier command is not misread.
 
 CAN ID: 0x476
 
 Returns
 -------
-time_stamp : float
-    time stamp
+ArmRespSetInstruction
+    Cached instruction response wrapper:
 
-instruction_index (int): The response instruction index.
-    This is derived from the last byte of the set instruction ID.
-    For example, when responding to the 0x471 set instruction, this would be 0x71.
-
-zero_config_success_flag (int): Flag indicating whether the zero point was successfully set.
-    - 0x01: Zero point successfully set.
-    - 0x00: Zero point set failed/not set.
-    - This is only applicable when responding to a joint setting instruction that successfully sets motor N's current position as the zero point.
+    time_stamp (float): Timestamp (`0` initially or after `ClearRespSetInstruction()`).
+    instruction_response (ArmMsgFeedbackRespSetInstruction):
+        - instruction_index (int): Last byte of the responded 0x4XX set command ID
+          (e.g., `0x71` for `0x471`, `0x75` for `0x475`), or `-1` if unset/cleared.
+        - is_set_zero_successfully (int): Zero-point configuration status flag:
+            - `0x01`: Zero point successfully set.
+            - `0x00`: Zero point set failed / not set.
+            - `-1`: Not yet received or cleared via `ClearRespSetInstruction()`.
 '''
 ```
 
@@ -1129,7 +1133,7 @@ Returns whether the CAN data reading thread is functioning normally.
 def EnableFkCal(self)
 ```
 
-Enable forward kinematics calculations in SDK internal threads
+Enable forward kinematics calculations in SDK internal threads (disabled by default; required before `GetFK()` returns non-zero poses; increases CAN receive-thread CPU usage)
 
 #### DisableFkCal
 
@@ -1378,7 +1382,7 @@ Parameters:
 #### ClearRespSetInstruction
 
 ```python
-def GripperTeachingPendantParamConfig()
+def ClearRespSetInstruction()
 '''
 Clear the SDK saved command response information.
 

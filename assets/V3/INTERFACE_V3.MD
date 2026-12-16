@@ -217,7 +217,7 @@ Getter methods are inherited from V2 and return V3 message objects when the unde
 | `GetArmStatus()` | Returns arm status; in V3, `mode_feed` maps MOVE M to `0x06` |
 | `GetArmEndPoseMsgs()` | Returns end-effector pose feedback |
 | `GetArmJointMsgs()` | Returns joint feedback |
-| `GetFK(mode="feedback")` | Returns FK result for feedback or control data |
+| `GetFK(mode="feedback")` | Returns 6x6 FK poses in mm and degrees (requires `EnableFkCal()`; disabled by default) |
 | `GetArmGripperMsgs()` | Returns V2-compatible gripper feedback |
 | `GetArmGripperMsgs_V3()` | Returns V3 gripper feedback with width/angle mode |
 | `GetArmHighSpdInfoMsgs()` | Returns high-speed motor feedback |

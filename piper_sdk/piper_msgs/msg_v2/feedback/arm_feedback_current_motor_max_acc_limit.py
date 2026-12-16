@@ -14,12 +14,12 @@ class ArmMsgFeedbackCurrentMotorMaxAccLimit:
 
     Args:
         joint_motor_num: 关节电机序号
-        max_joint_acc: 最大关节加速度
+        max_joint_acc: 最大关节加速度, 单位 0.01rad/s^2
     
     位描述:
 
         Byte 0: 关节序号, uint8, 值域 1-6(1-6 代表关节驱动器序号)
-        Byte 1: 最大关节加速度 H, uint16, 单位 0.001rad/^2
+        Byte 1: 最大关节加速度 H, uint16, 单位 0.01rad/s^2
         Byte 2: 最大关节加速度 L
     '''
     '''
@@ -32,12 +32,12 @@ class ArmMsgFeedbackCurrentMotorMaxAccLimit:
 
     Args:
         joint_motor_num: Joint motor number.
-        max_joint_acc: Maximum joint acceleration.
+        max_joint_acc: Maximum joint acceleration, unit: 0.01rad/s^2.
     
     Bit Description:
 
         Byte 0: Joint Index, uint8, range 1-6(1-6 represent the joint motor index)
-        Byte 1: Maximum Joint Acceleration (High Byte), uint16, unit: 0.001rad/^2
+        Byte 1: Maximum Joint Acceleration (High Byte), uint16, unit: 0.01rad/s^2
         Byte 2: Maximum Joint Acceleration (Low Byte)
     '''
     def __init__(self, 

@@ -331,10 +331,10 @@ class C_PiperInterface():
 
     class ArmRespSetInstruction():
         '''
-        设置指令应答
+        设置指令应答反馈
         '''
         '''
-        Sets the response for the instruction.
+        Feedback response for set instructions.
         '''
         def __init__(self):
             self.time_stamp: float=0
@@ -729,7 +729,10 @@ class C_PiperInterface():
 
     def EnableFkCal(self):
         '''
-        Enable fk calculation
+        Enable SDK-side forward kinematics calculation (disabled by default; `isCalFk() == False`).
+
+        Note: `GetFK()` returns all zeros until this is called. Enabling FK increases CPU usage
+        in the CAN receive thread, so only enable it when `GetFK()` is needed.
 
         Returns
         -------
@@ -1009,23 +1012,28 @@ class C_PiperInterface():
             return self.__arm_joint_msgs
 
     def GetFK(self, mode:Literal["feedback", "control"]="feedback"):
-        '''获取机械臂每个关节的正向运动学解。XYZ 的单位为毫米 (mm),RX、RY、RZ 的单位为度
-        返回一个包含 6 个浮点数的列表，表示 1-6 号关节相对于 base_link 的位姿
+        '''获取机械臂每个关节的正向运动学解。XYZ 的单位为毫米 (mm)，RX、RY、RZ 的单位为度 (deg)
+        返回一个 6x6 的二维浮点数列表，表示 1-6 号关节相对于 base_link 的位姿（[-1] 表示 6 号关节位姿）。
+
+        注意：SDK 正解计算默认关闭（isCalFk() 为 False），需先调用 `EnableFkCal()` 才会更新正解数据，否则返回值全为 0。
 
         Args:
             mode (str): "feedback" 获取反馈数据，"control" 获取控制数据
 
         Returns:
-            list: 一个包含 6 个浮点数的列表，表示 1-6 号关节的位姿
+            list: 6x6 浮点数列表，表示 1-6 号关节的 `[X, Y, Z, RX, RY, RZ]` 位姿
         '''
-        '''Obtain the forward kinematics solution for each joint of the robotic arm. The units for XYZ are in millimeters (mm), and for RX, RY, RZ are in degrees.
-        Returns a list containing 6 floating-point numbers, representing the pose of joints 1-6 relative to the base_link.
+        '''Obtain the forward kinematics solution for each joint of the robotic arm. The units for XYZ are millimeters (mm), and for RX, RY, RZ are degrees.
+        Returns a 6x6 nested list of floating-point numbers representing the poses of joints 1-6 relative to base_link (`[-1]` is joint 6).
+
+        Note: Forward kinematics calculation is disabled by default (`isCalFk() == False`).
+        Call `EnableFkCal()` first, otherwise `GetFK()` returns all zeros.
 
         Args:
             mode (str): "feedback" to retrieve feedback data, "control" to retrieve control data
 
         Returns:
-            list: A list containing 6 floating-point numbers, representing the pose of joints 1-6
+            list: A 6x6 nested list of `[X, Y, Z, RX, RY, RZ]` poses for joints 1-6
         '''
 
         if mode == "feedback":
@@ -1395,7 +1403,7 @@ class C_PiperInterface():
         current_motor_max_acc_limit : ArmMsgFeedbackCurrentMotorMaxAccLimit
 
             - joint_motor_num (int): 关节电机序号
-            - max_joint_acc (int): 最大关节加速度, 单位 0.001rad/^2
+            - max_joint_acc (int): 最大关节加速度, 单位 0.01rad/s^2
         '''
         '''Retrieves the current motor's maximum acceleration limit.
 
@@ -1558,7 +1566,7 @@ class C_PiperInterface():
             - motor (ArmMsgFeedbackCurrentMotorMaxAccLimit): 当前电机最大加速度限制
             {
                 * joint_motor_num (int): 关节电机序号
-                * max_joint_acc (int): 最大关节加速度, 单位 0.001rad/^2
+                * max_joint_acc (int): 最大关节加速度, 单位 0.01rad/s^2
             }
         '''
         '''Retrieves the maximum acceleration limits for all motors (m1-m6).
@@ -1641,23 +1649,27 @@ class C_PiperInterface():
 
     def GetRespInstruction(self):
         '''
-        Sets the response for the instruction.
+        Retrieves the feedback response for a set instruction.
+
+        Call `ClearRespSetInstruction()` before sending a zero-point command and check
+        `instruction_response.instruction_index` (e.g. `0x75` for `JointConfig`) so a
+        cached response from an earlier command is not misread.
 
         CAN ID: 0x476
 
         Returns
         -------
-        time_stamp : float
-            time stamp
+        ArmRespSetInstruction
+            Cached instruction response wrapper:
 
-        instruction_index (int): The response instruction index.
-            This is derived from the last byte of the set instruction ID.
-            For example, when responding to the 0x471 set instruction, this would be 0x71.
-
-        zero_config_success_flag (int): Flag indicating whether the zero point was successfully set.
-            - 0x01: Zero point successfully set.
-            - 0x00: Zero point set failed/not set.
-            - This is only applicable when responding to a joint setting instruction that successfully sets motor N's current position as the zero point.
+            time_stamp (float): Timestamp (`0` initially or after `ClearRespSetInstruction()`).
+            instruction_response (ArmMsgFeedbackRespSetInstruction):
+                - instruction_index (int): Last byte of the responded 0x4XX set command ID
+                  (e.g., `0x71` for `0x471`, `0x75` for `0x475`), or `-1` if unset/cleared.
+                - is_set_zero_successfully (int): Zero-point configuration status flag:
+                    - `0x01`: Zero point successfully set.
+                    - `0x00`: Zero point set failed / not set.
+                    - `-1`: Not yet received or cleared via `ClearRespSetInstruction()`.
         '''
         with self.__feedback_instruction_response_mtx:
             return self.__feedback_instruction_response

@@ -20,36 +20,38 @@ class ArmMsgFeedbackRespSetInstruction:
         is_set_zero_successfully: 零点是否设置成功
             零点成功设置-0x01
             设置失败/未设置-0x00
-            仅在关节设置指令--成功设置 N 号电机当前位置为零点时应答-0x01
+            未收到应答或已调用 ClearRespSetInstruction() 清除-(-1)
+            仅在关节设置指令 (0x475, instruction_index=0x75) --成功设置 N 号电机当前位置为零点时应答-0x01
     
     位描述:
     
         Byte 0: uint8, 应答指令索引
                 取设置指令 id 最后一个字节
-                例如：应答 0x471 设置指令时此位填充0x71
+                例如：应答 0x471 设置指令时此位填充0x71；应答 0x475 时为 0x75
         Byte 1: uint8, 零点是否设置成功
                 零点成功设置 : 0x01
                 设置失败/未设置: 0x00
                 仅在关节设置指令--成功设置 N 号电机当前位置为零点时应答 0x01
     '''
     '''
-    msg_v2_transmit
+    msg_v2_feedback
     
-    Set Command ResponseThe response frame after sending the setting command, starting with 0x4XX is the setting command ID
+    Set Command Response: the response frame after sending a setting command (CAN IDs starting with 0x4XX).
 
     CAN ID:
         0x476
 
     Args:
-        instruction_index (int): The response instruction index.
-            This is derived from the last byte of the set instruction ID.
-            For example, when responding to the 0x471 set instruction, this would be 0x71.
+        instruction_index (int): The response instruction index,
+            derived from the last byte of the set instruction ID
+            (e.g., `0x71` for `0x471`, `0x75` for `0x475`), or `-1` when unset/cleared.
         
-        is_zero_config_success (int): Flag indicating whether the zero point was successfully set.
-            0x01: Zero point successfully set.
-            0x00: Zero point set failed/not set.
-            This is only applicable when responding to a joint setting instruction that successfully sets 
-            motor N's current position as the zero point.
+        is_set_zero_successfully (int): Flag indicating whether the zero point was successfully set.
+            - 0x01: Zero point successfully set.
+            - 0x00: Zero point set failed / not set.
+            - -1: Initial/cleared sentinel (not yet received or cleared via ClearRespSetInstruction()).
+            0x01 is only returned when responding to a joint setting instruction (`0x475`, `0x75`) that
+            successfully sets motor N's current position as the zero point.
 
     Bit Description:
 
