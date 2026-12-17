@@ -5,6 +5,7 @@ import time
 import argparse
 from enum import Enum, auto
 import os
+import re
 import sys
 import threading
 from piper_sdk import *
@@ -28,6 +29,14 @@ piper.ConnectPort()
 
 def clamp_refresh_rate(rate_hz):
     return max(0.5, min(rate_hz, 200.0))
+
+def max_joint_spd_scale(firmware_version):
+    # max_joint_spd unit is 0.001 rad/s before S-V1.5-8 (exclusive), and 0.01 rad/s from S-V1.5-8 onward.
+    if isinstance(firmware_version, str):
+        match = re.search(r"V(\d+)\.(\d+)[.-](\d+)", firmware_version)
+        if match and (int(match.group(1)), int(match.group(2)), int(match.group(3))) < (1, 5, 8):
+            return 1e-3
+    return 1e-2
 
 def clear_terminal():
     os.system("cls" if os.name == "nt" else "clear")
@@ -169,8 +178,10 @@ def display_table(can_port, refresh_interval):
             last_time = start_time
         print(time.strftime("%a %b %d %H:%M:%S %Y"))
         # print(f"+{'-'*87}+")
+        fw_ver = piper.GetPiperFirmwareVersion()
+        spd_scale = max_joint_spd_scale(fw_ver)
         print(f"+{'='*107}+")
-        print(f"Firmware Ver : {piper.GetPiperFirmwareVersion():<10}"
+        print(f"Firmware Ver : {fw_ver:<10}"
               f"\n"
               f"CAN PORT     : {can_port:<15}  SDK Ver: {piper.GetCurrentSDKVersion().value:<11}"
               f"\n"
@@ -252,19 +263,19 @@ def display_table(can_port, refresh_interval):
               f"{round(piper.GetArmLowSpdInfoMsgs().motor_5.motor_temp):^15}"
               f"{round(piper.GetArmLowSpdInfoMsgs().motor_6.motor_temp):^15}|\n"
               f"|{'max_spd(rad/s)':<16}|"
-              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[1].max_joint_spd*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[2].max_joint_spd*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[3].max_joint_spd*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[4].max_joint_spd*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[5].max_joint_spd*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[6].max_joint_spd*1e-3, 3):^15}|\n"
+              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[1].max_joint_spd*spd_scale, 3):^15}"
+              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[2].max_joint_spd*spd_scale, 3):^15}"
+              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[3].max_joint_spd*spd_scale, 3):^15}"
+              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[4].max_joint_spd*spd_scale, 3):^15}"
+              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[5].max_joint_spd*spd_scale, 3):^15}"
+              f"{round(piper.GetAllMotorAngleLimitMaxSpd().all_motor_angle_limit_max_spd.motor[6].max_joint_spd*spd_scale, 3):^15}|\n"
               f"|{'max_acc(rad/s^2)':<16}|"
-              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[1].max_joint_acc*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[2].max_joint_acc*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[3].max_joint_acc*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[4].max_joint_acc*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[5].max_joint_acc*1e-3, 3):^15}"
-              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[6].max_joint_acc*1e-3, 3):^15}|\n"
+              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[1].max_joint_acc*1e-2, 3):^15}"
+              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[2].max_joint_acc*1e-2, 3):^15}"
+              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[3].max_joint_acc*1e-2, 3):^15}"
+              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[4].max_joint_acc*1e-2, 3):^15}"
+              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[5].max_joint_acc*1e-2, 3):^15}"
+              f"{round(piper.GetAllMotorMaxAccLimit().all_motor_max_acc_limit.motor[6].max_joint_acc*1e-2, 3):^15}|\n"
               f"|{'collision_level':<16}|"
               f"{round(piper.GetCrashProtectionLevelFeedback().crash_protection_level_feedback.joint_1_protection_level):^15}"
               f"{round(piper.GetCrashProtectionLevelFeedback().crash_protection_level_feedback.joint_2_protection_level):^15}"
