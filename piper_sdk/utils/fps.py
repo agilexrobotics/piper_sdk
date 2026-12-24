@@ -1,5 +1,6 @@
 import threading
 import time
+from bisect import bisect_left
 from collections import defaultdict
 from collections import deque
 
@@ -39,9 +40,10 @@ class C_FPSCounter:
 
     def increment(self, name):
         """ 递增帧计数，并记录时间戳 """
-        current_time = time.perf_counter()
         with self.lock:
             if name in self.fps_data:
+                # 在锁内获取时间戳，保证并发写入时队列有序。
+                current_time = time.perf_counter()
                 self.fps_data[name] += 1
                 if(self.start_realtime_fps):
                     self.time_stamps[name].append(current_time)  # `deque` 自动管理过期数据
@@ -55,13 +57,12 @@ class C_FPSCounter:
 
     def get_real_time_fps(self, name, window=1.0):
         """ 计算过去 window 秒的实时 FPS """
-        now = time.perf_counter()
         with self.lock:
             if(self.start_realtime_fps):
-                while self.time_stamps[name] and now - self.time_stamps[name][0] > window:
-                    self.time_stamps[name].popleft()  # 直接丢弃最早的时间戳
-                
-                return len(self.time_stamps[name]) / window if self.time_stamps[name] else 0.0
+                # 保留有界队列中的历史帧，避免短窗口查询影响后续的长窗口查询。
+                stamps = self.time_stamps.get(name, ())
+                count = len(stamps) - bisect_left(stamps, time.perf_counter() - window)
+                return count / window if count else 0.0
             else: return -1
 
     def start(self):
