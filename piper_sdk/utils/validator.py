@@ -38,9 +38,10 @@ class Validator:
     ) -> None:
         """Validate that min_val <= max_val.
         """
-        if min_val > max_val:
+        # A NaN endpoint also fails the required ordering.
+        if not min_val <= max_val:
             raise ValueError(
-                f"Invalid limit range: min_val ({min_val}) > max_val ({max_val})"
+                f"Invalid limit range: min_val ({min_val}) must be <= max_val ({max_val})"
             )
 
     @staticmethod
