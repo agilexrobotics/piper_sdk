@@ -16,6 +16,11 @@ _NEXT_AXIS = [1, 2, 0, 1]
 _EPS = 1e-10
 
 def normalize_quat(qx, qy, qz, qw):
+    # Scale before squaring so large or tiny components remain representable.
+    scale = max(abs(qx), abs(qy), abs(qz), abs(qw))
+    if scale == 0 or not all(map(math.isfinite, (qx, qy, qz, qw))):
+        raise ValueError("Quaternion must be finite and nonzero")
+    qx, qy, qz, qw = qx / scale, qy / scale, qz / scale, qw / scale
     norm = math.sqrt(qx**2 + qy**2 + qz**2 + qw**2)
     return qx / norm, qy / norm, qz / norm, qw / norm
 
